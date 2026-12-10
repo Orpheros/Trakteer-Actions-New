@@ -8,37 +8,37 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.keesmand.trakteeractions.TrakteerActionsMod;
 import dev.keesmand.trakteeractions.model.OperationMode;
-import net.minecraft.command.CommandSource;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.text.Text;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.network.chat.Component;
 
 import java.util.Arrays;
 import java.util.concurrent.CompletableFuture;
 
 import static dev.keesmand.trakteeractions.TrakteerActionsMod.OPERATION_CONFIG;
 
-public class ModeSetCommand implements Command<ServerCommandSource>, SuggestionProvider<ServerCommandSource> {
+public class ModeSetCommand implements Command<CommandSourceStack>, SuggestionProvider<CommandSourceStack> {
     @Override
-    public int run(CommandContext<ServerCommandSource> context) {
+    public int run(CommandContext<CommandSourceStack> context) {
         String value = StringArgumentType.getString(context, "mode");
         if (Arrays.stream(OperationMode.values()).map(Enum::name).noneMatch(m -> m.equals(value))) {
-            context.getSource().sendError(Text.of("Invalid mode!"));
+            context.getSource().sendFailure(Component.nullToEmpty("Invalid mode!"));
             return 0;
         }
 
         OperationMode mode = OperationMode.valueOf(value);
 
-        context.getSource().sendFeedback(() -> Text.of("Changing mode..."), false);
+        context.getSource().sendSuccess(() -> Component.nullToEmpty("Changing mode..."), false);
 
         OPERATION_CONFIG.setMode(mode);
 
-        context.getSource().sendFeedback(() -> Text.of(String.format("%sSet mode to %s", TrakteerActionsMod.logPrefix, mode.name())), true);
+        context.getSource().sendSuccess(() -> Component.nullToEmpty(String.format("%sSet mode to %s", TrakteerActionsMod.logPrefix, mode.name())), true);
         return SINGLE_SUCCESS;
     }
 
     @Override
-    public CompletableFuture<Suggestions> getSuggestions(CommandContext<ServerCommandSource> context, SuggestionsBuilder builder) {
-        return CommandSource.suggestMatching(
+    public CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
+        return SharedSuggestionProvider.suggest(
                 Arrays.stream(OperationMode.values()).map(Enum::name),
                 builder);
     }

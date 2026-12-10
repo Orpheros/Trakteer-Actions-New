@@ -2,31 +2,31 @@ package dev.keesmand.trakteeractions.commands;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.ClickEvent;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.Component;
 
 import static dev.keesmand.trakteeractions.TrakteerActionsMod.OPERATION_CONFIG;
 
-public class ApiKeyGetCommand implements Command<ServerCommandSource> {
+public class ApiKeyGetCommand implements Command<CommandSourceStack> {
     @Override
-    public int run(CommandContext<ServerCommandSource> context) {
-        ServerPlayerEntity player = context.getSource().getPlayer();
+    public int run(CommandContext<CommandSourceStack> context) {
+        ServerPlayer player = context.getSource().getPlayer();
         if (player == null) {
-            context.getSource().sendError(Text.of("This command can only be run as player"));
+            context.getSource().sendFailure(Component.nullToEmpty("This command can only be run as player"));
             return 0;
         }
 
         String apiKey = OPERATION_CONFIG.getApiKey(player);
-        context.getSource().sendFeedback(
+        context.getSource().sendSuccess(
                 () -> {
-                    if (apiKey == null || apiKey.isEmpty()) return Text.of("No API key is set");
-                    MutableText key = Text.literal("########")
-                            .setStyle(Style.EMPTY.withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, apiKey)));
-                    return Text.literal("Click to copy API key to clipboard: ").append(key);
+                    if (apiKey == null || apiKey.isEmpty()) return Component.nullToEmpty("No API key is set");
+                    MutableComponent key = Component.literal("########")
+                            .setStyle(Style.EMPTY.withClickEvent(new ClickEvent.CopyToClipboard(apiKey)));
+                    return Component.literal("Click to copy API key to clipboard: ").append(key);
                 },
                 false);
         return SINGLE_SUCCESS;

@@ -36,7 +36,7 @@ public class Web {
         Donation[] donations = parseDonations(json);
         if (gameProfile != null) {
             for (Donation donation : donations) {
-                donation.receiver = gameProfile.getName();
+                donation.receiver = gameProfile.name();
             }
         }
         return donations;

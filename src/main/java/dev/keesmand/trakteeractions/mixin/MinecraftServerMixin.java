@@ -7,11 +7,12 @@ import dev.keesmand.trakteeractions.model.Donation;
 import dev.keesmand.trakteeractions.util.Game;
 import dev.keesmand.trakteeractions.util.Web;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.PlayerManager;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.world.GameRules;
+import net.minecraft.server.players.NameAndId;
+import net.minecraft.server.players.PlayerList;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
+import net.minecraft.world.level.gamerules.GameRules;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -54,15 +55,15 @@ public abstract class MinecraftServerMixin {
         if (spread > timeBetween / 4) {
             int newInterval = spread / 2;
             OPERATION_CONFIG.setInterval(newInterval);
-            server.sendMessage(Text.literal(
+            server.sendSystemMessage(Component.literal(
                     String.format("[%s]Too many players tracked, increased interval to %d",
                             TrakteerActionsMod.MOD_METADATA.getName(),
                             newInterval)
-            ).formatted(Formatting.RED));
+            ).withStyle(ChatFormatting.RED));
             return null;
         }
 
-        int part = server.getTicks() % timeBetween;
+        int part = server.getTickCount() % timeBetween;
         UserSettings userSettings = null;
         for (int i = 0; i < spread; i++) {
             if (part == 0) {
@@ -79,10 +80,10 @@ public abstract class MinecraftServerMixin {
     }
 
     @Shadow
-    public abstract PlayerManager getPlayerManager();
+    public abstract PlayerList getPlayerList();
 
     @SuppressWarnings("UnreachableCode")
-    @Inject(method = "tick", at = @At("TAIL"))
+    @Inject(method = "tickServer", at = @At("TAIL"))
     void onTick(BooleanSupplier shouldKeepTicking, CallbackInfo ci) {
         if (TrakteerActionsMod.isObstructed()) return;
         MinecraftServer server = (MinecraftServer) (Object) this;
@@ -92,11 +93,11 @@ public abstract class MinecraftServerMixin {
         UserSettings userSettings = getUserToCheck(server);
         if (userSettings == null) return;
 
-        assert server.getUserCache() != null;
-        Optional<GameProfile> optionalGameProfile = server.getUserCache().getByUuid(userSettings.uuid);
+        Optional<NameAndId> optionalProfile = server.services().nameToIdCache().get(userSettings.uuid);
 
-        if (optionalGameProfile.isPresent()) {
-            GameProfile gameProfile = optionalGameProfile.get();
+        if (optionalProfile.isPresent()) {
+            NameAndId entry = optionalProfile.get();
+            GameProfile gameProfile = new GameProfile(entry.id(), entry.name());
             threadExecutor.execute(() -> {
                 Donation[] donations = null;
                 try {
@@ -107,13 +108,13 @@ public abstract class MinecraftServerMixin {
                         return;
                     }
 
-                    ServerPlayerEntity player = getPlayerManager().getPlayer(gameProfile.getId());
+                    ServerPlayer player = getPlayerList().getPlayer(gameProfile.id());
                     if (player != null) {
-                        player.sendMessage(Text.literal(TrakteerActionsMod.logPrefix + "API key no longer valid, removing...").formatted(Formatting.RED));
+                        player.sendSystemMessage(Component.literal(TrakteerActionsMod.logPrefix + "API key no longer valid, removing...").withStyle(ChatFormatting.RED));
                     }
 
                     try {
-                        OPERATION_CONFIG.setApiKey(gameProfile.getId(), "");
+                        OPERATION_CONFIG.setApiKey(gameProfile.id(), "");
                     } catch (Exception ignored) {
                     }
                 }
@@ -129,14 +130,14 @@ public abstract class MinecraftServerMixin {
     @Unique
     private static void executeCommands(MinecraftServer server) {
         if (!COMMAND_QUEUE.isEmpty()) {
-            GameRules.BooleanRule gameRule = server.getGameRules().get(GameRules.SEND_COMMAND_FEEDBACK);
-            boolean sendCommandFeedback = gameRule.get();
+            GameRules gameRules = server.overworld().getGameRules();
+            boolean sendCommandFeedback = gameRules.get(GameRules.SEND_COMMAND_FEEDBACK);
 
-            if (sendCommandFeedback) gameRule.set(false, server);
+            if (sendCommandFeedback) gameRules.set(GameRules.SEND_COMMAND_FEEDBACK, false, server);
             for (String command : COMMAND_QUEUE) {
-                server.getCommandManager().executeWithPrefix(server.getCommandSource(), command);
+                server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), command);
             }
-            if (sendCommandFeedback) gameRule.set(true, server);
+            if (sendCommandFeedback) gameRules.set(GameRules.SEND_COMMAND_FEEDBACK, true, server);
 
             COMMAND_QUEUE.clear();
         }

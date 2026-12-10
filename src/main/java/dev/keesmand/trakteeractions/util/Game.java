@@ -12,7 +12,7 @@ import static dev.keesmand.trakteeractions.TrakteerActionsMod.COMMAND_QUEUE;
 
 public class Game {
     public static void handleDonation(MinecraftServer server, Donation donation) {
-        boolean offline = server.getPlayerManager().getPlayer(donation.receiver) == null;
+        boolean offline = server.getPlayerList().getPlayer(donation.receiver) == null;
         Action action = ACTION_CONFIG.getActionForDonation(donation, offline);
 
         handleAction(donation, action);

@@ -4,9 +4,7 @@
   "version": "${version}",
   "name": "Trakteer Actions",
   "description": "Integrate Trakteer donations with Actions in minecraft!",
-  "authors": [
-    "Arno Keesman"
-  ],
+  "authors": ["Arno Keesman"],
   "contact": {
     "sources": "https://github.com/arnokeesman/Trakteer-Actions",
     "issues": "https://github.com/arnokeesman/Trakteer-Actions/issues"
@@ -15,16 +13,12 @@
   "icon": "assets/trakteer-actions/icon.png",
   "environment": "*",
   "entrypoints": {
-    "main": [
-      "dev.keesmand.trakteeractions.TrakteerActionsMod"
-    ]
+    "main": ["dev.keesmand.trakteeractions.TrakteerActionsMod"]
   },
-  "mixins": [
-    "trakteer-actions.mixins.json"
-  ],
+  "mixins": ["trakteer-actions.mixins.json"],
   "depends": {
     "fabricloader": ">=0.15",
-    "fabric": "*",
+    "fabric-api": "*",
     "minecraft": ">=${minecraft_version}"
   }
 }

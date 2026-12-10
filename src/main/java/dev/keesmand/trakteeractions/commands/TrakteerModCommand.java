@@ -3,61 +3,61 @@ package dev.keesmand.trakteeractions.commands;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.tree.LiteralCommandNode;
-import net.minecraft.server.command.CommandManager;
-import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandSourceStack;
 
 public class TrakteerModCommand {
-    public static LiteralCommandNode<ServerCommandSource> register() {
-        LiteralCommandNode<ServerCommandSource> baseNode = CommandManager
+    public static LiteralCommandNode<CommandSourceStack> register() {
+        LiteralCommandNode<CommandSourceStack> baseNode = Commands
                 .literal("trakteermod")
                 .executes(new InfoCommand())
                 .build();
 
-        LiteralCommandNode<ServerCommandSource> statusNode = CommandManager
+        LiteralCommandNode<CommandSourceStack> statusNode = Commands
                 .literal("status")
                 .executes(new StatusCommand())
                 .build();
 
-        LiteralCommandNode<ServerCommandSource> intervalNode = CommandManager
+        LiteralCommandNode<CommandSourceStack> intervalNode = Commands
                 .literal("interval")
-                .requires(ctx -> ctx.hasPermissionLevel(4))
+                .requires(Commands.hasPermission(Commands.LEVEL_OWNERS))
                 .executes(new IntervalGetCommand())
-                .then(CommandManager.argument("interval", IntegerArgumentType.integer())
+                .then(Commands.argument("interval", IntegerArgumentType.integer())
                         .executes(new IntervalSetCommand())
                 )
                 .build();
 
-        LiteralCommandNode<ServerCommandSource> modeNode = CommandManager
+        LiteralCommandNode<CommandSourceStack> modeNode = Commands
                 .literal("mode")
-                .requires(ctx -> ctx.hasPermissionLevel(4))
+                .requires(Commands.hasPermission(Commands.LEVEL_OWNERS))
                 .executes(new ModeGetCommand())
-                .then(CommandManager.argument("mode", StringArgumentType.word())
+                .then(Commands.argument("mode", StringArgumentType.word())
                         .suggests(new ModeSetCommand())
                         .executes(new ModeSetCommand())
                 )
                 .build();
 
-        LiteralCommandNode<ServerCommandSource> apiKeyNode = CommandManager
+        LiteralCommandNode<CommandSourceStack> apiKeyNode = Commands
                 .literal("apiKey")
                 .executes(new ApiKeyGetCommand())
-                .then(CommandManager.argument("api_key", StringArgumentType.word())
+                .then(Commands.argument("api_key", StringArgumentType.word())
                         .executes(new ApiKeySetCommand())
                 )
                 .build();
 
-        LiteralCommandNode<ServerCommandSource> enableNode = CommandManager
+        LiteralCommandNode<CommandSourceStack> enableNode = Commands
                 .literal("enable")
                 .executes(new EnableCommand())
                 .build();
 
-        LiteralCommandNode<ServerCommandSource> disableNode = CommandManager
+        LiteralCommandNode<CommandSourceStack> disableNode = Commands
                 .literal("disable")
                 .executes(new DisableCommand())
                 .build();
 
-        LiteralCommandNode<ServerCommandSource> reloadNode = CommandManager
+        LiteralCommandNode<CommandSourceStack> reloadNode = Commands
                 .literal("reload")
-                .requires(ctx -> ctx.hasPermissionLevel(4))
+                .requires(Commands.hasPermission(Commands.LEVEL_OWNERS))
                 .executes(new ReloadCommand())
                 .build();
 

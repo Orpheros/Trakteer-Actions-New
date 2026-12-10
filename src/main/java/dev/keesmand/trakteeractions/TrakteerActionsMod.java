@@ -12,9 +12,10 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.fabricmc.loader.api.metadata.ModMetadata;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.commands.Commands;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -77,10 +78,10 @@ public class TrakteerActionsMod implements ModInitializer {
         });
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
-            ServerPlayerEntity player = handler.getPlayer();
-            if (isObstructed() && player.hasPermissionLevel(4)) {
-                player.sendMessage(Text.literal(TrakteerActionsMod.logPrefix + "actions config invalid, mod disabled.")
-                        .formatted(Formatting.RED), false);
+            ServerPlayer player = handler.getPlayer();
+            if (isObstructed() && Commands.LEVEL_OWNERS.check(player.permissions())) {
+                player.sendSystemMessage(Component.literal(TrakteerActionsMod.logPrefix + "actions config invalid, mod disabled.")
+                        .withStyle(ChatFormatting.RED));
                 return;
             }
             String currentApiKey = OPERATION_CONFIG.getApiKey(player);
@@ -88,18 +89,18 @@ public class TrakteerActionsMod implements ModInitializer {
             boolean enabled = OPERATION_CONFIG.isEnabled(player);
 
             if (apiKeySet && !enabled) {
-                player.sendMessage(Text.of(TrakteerActionsMod.logPrefix + "you have an API key set, be sure to enable " +
+                player.sendSystemMessage(Component.nullToEmpty(TrakteerActionsMod.logPrefix + "you have an API key set, be sure to enable " +
                         "polling if you want to run actions from donations. Remove your API key to disable this message."));
             }
             if (!apiKeySet && enabled) {
-                player.sendMessage(Text.of(TrakteerActionsMod.logPrefix + "Polling is enabled but API key is missing, " +
+                player.sendSystemMessage(Component.nullToEmpty(TrakteerActionsMod.logPrefix + "Polling is enabled but API key is missing, " +
                         "please set your new API key."));
             }
         });
 
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             ACTION_CONFIG = null;
-            OPERATION_CONFIG.save(ConfigManager.getSettingsFile(server), server.getRegistryManager());
+            OPERATION_CONFIG.save(ConfigManager.getSettingsFile(server), server.registryAccess());
             OPERATION_CONFIG = null;
         });
 

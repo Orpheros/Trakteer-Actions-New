@@ -2,14 +2,13 @@ package dev.keesmand.trakteeractions.config;
 
 import dev.keesmand.trakteeractions.TrakteerActionsMod;
 import dev.keesmand.trakteeractions.model.OperationMode;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.registry.DynamicRegistryManager;
-import net.minecraft.registry.RegistryWrapper;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.world.PersistentState;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.io.File;
 import java.io.IOException;
@@ -17,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-public class OperationConfig extends PersistentState {
+public class OperationConfig {
     private final List<UserSettings> userSettingsList;
     private int interval;
     private OperationMode mode;
@@ -28,13 +27,13 @@ public class OperationConfig extends PersistentState {
         this.userSettingsList = userSettingsList;
     }
 
-    public static OperationConfig fromNbt(NbtCompound nbt) {
-        int interval = nbt.getInt("interval");
-        String mode = nbt.getString("mode");
+    public static OperationConfig fromNbt(CompoundTag nbt) {
+        int interval = nbt.getIntOr("interval", 10);
+        String mode = nbt.getStringOr("mode", OperationMode.real.name());
         List<UserSettings> userSettingsList = new ArrayList<>();
-        NbtList nbtUserSettingsList = nbt.getList("userSettings", NbtCompound.COMPOUND_TYPE);
-        for (NbtElement userSettingsElement : nbtUserSettingsList) {
-            UserSettings userSettings = UserSettings.fromNbt((NbtCompound) userSettingsElement);
+        ListTag nbtUserSettingsList = nbt.getListOrEmpty("userSettings");
+        for (Tag userSettingsElement : nbtUserSettingsList) {
+            UserSettings userSettings = UserSettings.fromNbt((CompoundTag) userSettingsElement);
             userSettingsList.add(userSettings);
         }
         return new OperationConfig(interval, OperationMode.valueOf(mode), userSettingsList);
@@ -46,7 +45,6 @@ public class OperationConfig extends PersistentState {
 
     public void setInterval(int interval) {
         this.interval = interval;
-        markDirty();
     }
 
     public OperationMode getMode() {
@@ -55,12 +53,11 @@ public class OperationConfig extends PersistentState {
 
     public void setMode(OperationMode mode) {
         this.mode = mode;
-        markDirty();
         TrakteerActionsMod.initializeDonations();
     }
 
-    public void setApiKey(ServerPlayerEntity player, String apiKey) throws Exception {
-        setApiKey(player.getUuid(), apiKey);
+    public void setApiKey(ServerPlayer player, String apiKey) throws Exception {
+        setApiKey(player.getUUID(), apiKey);
     }
 
     public void setApiKey(UUID uuid, String apiKey) throws Exception {
@@ -75,12 +72,10 @@ public class OperationConfig extends PersistentState {
         } else {
             userSettings.setApiKey(apiKey);
         }
-
-        markDirty();
     }
 
-    public void setEnabled(ServerPlayerEntity player, boolean enabled) {
-        setEnabled(player.getUuid(), enabled);
+    public void setEnabled(ServerPlayer player, boolean enabled) {
+        setEnabled(player.getUUID(), enabled);
     }
 
     public void setEnabled(UUID uuid, boolean enabled) {
@@ -92,12 +87,10 @@ public class OperationConfig extends PersistentState {
         }
 
         userSettings.setEnabled(enabled);
-
-        markDirty();
     }
 
-    public boolean verify(ServerPlayerEntity player) {
-        return verify(player.getUuid());
+    public boolean verify(ServerPlayer player) {
+        return verify(player.getUUID());
     }
 
     public boolean verify(UUID uuid) {
@@ -106,8 +99,8 @@ public class OperationConfig extends PersistentState {
         return userSettings.verify();
     }
 
-    public boolean isVerified(ServerPlayerEntity player) {
-        return isVerified(player.getUuid());
+    public boolean isVerified(ServerPlayer player) {
+        return isVerified(player.getUUID());
     }
 
     public boolean isVerified(UUID uuid) {
@@ -115,8 +108,8 @@ public class OperationConfig extends PersistentState {
         return userSettings != null && userSettings.isVerified();
     }
 
-    public boolean isEnabled(ServerPlayerEntity player) {
-        return isEnabled(player.getUuid());
+    public boolean isEnabled(ServerPlayer player) {
+        return isEnabled(player.getUUID());
     }
 
     public boolean isEnabled(UUID uuid) {
@@ -124,8 +117,8 @@ public class OperationConfig extends PersistentState {
         return userSettings != null && userSettings.isEnabled();
     }
 
-    public String getApiKey(ServerPlayerEntity player) {
-        return getApiKey(player.getUuid());
+    public String getApiKey(ServerPlayer player) {
+        return getApiKey(player.getUUID());
     }
 
     public String getApiKey(UUID uuid) {
@@ -146,22 +139,21 @@ public class OperationConfig extends PersistentState {
         return userSettingsList.stream().filter(UserSettings::ready).toList();
     }
 
-    public UserSettings getUserSettings(ServerPlayerEntity player) {
-        return getUserSettings(player.getUuid());
+    public UserSettings getUserSettings(ServerPlayer player) {
+        return getUserSettings(player.getUUID());
     }
 
     public UserSettings getUserSettings(UUID uuid) {
         return userSettingsList.stream().filter(s -> s.uuid.equals(uuid)).findFirst().orElse(null);
     }
 
-    @Override
-    public NbtCompound writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
+    public CompoundTag writeNbt(CompoundTag nbt, HolderLookup.Provider registryLookup) {
         nbt.putInt("interval", interval);
         nbt.putString("mode", mode.name());
 
-        NbtList userSettingList = new NbtList();
+        ListTag userSettingList = new ListTag();
         for (UserSettings userSettings : userSettingsList) {
-            NbtCompound userSettingCompound = new NbtCompound();
+            CompoundTag userSettingCompound = new CompoundTag();
             userSettings.writeNbt(userSettingCompound, registryLookup);
             userSettingList.add(userSettingCompound);
         }
@@ -169,8 +161,10 @@ public class OperationConfig extends PersistentState {
         return nbt;
     }
 
-    public void save(File settingsFile, DynamicRegistryManager.Immutable registryManager) {
-        NbtCompound data = this.toNbt(registryManager);
+    public void save(File settingsFile, RegistryAccess.Frozen registryManager) {
+        // mirror the old PersistentState.toNbt wrapper so readOperationConfig can read "data"
+        CompoundTag data = new CompoundTag();
+        data.put("data", writeNbt(new CompoundTag(), registryManager));
 
         try {
             NbtIo.writeCompressed(data, settingsFile.toPath());

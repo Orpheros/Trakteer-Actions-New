@@ -1,13 +1,12 @@
 package dev.keesmand.trakteeractions.config;
 
 import dev.keesmand.trakteeractions.util.Web;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.registry.RegistryWrapper;
-import net.minecraft.world.PersistentState;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 
 import java.util.UUID;
 
-public class UserSettings extends PersistentState {
+public class UserSettings {
     public final UUID uuid;
     private String apiKey;
     private boolean enabled;
@@ -19,10 +18,10 @@ public class UserSettings extends PersistentState {
         this.verified = false;
     }
 
-    public static UserSettings fromNbt(NbtCompound nbt) {
-        UUID uuid = nbt.getUuid("uuid");
-        String apiKey = nbt.getString("apiKey");
-        boolean enabled = nbt.getBoolean("enabled");
+    public static UserSettings fromNbt(CompoundTag nbt) {
+        UUID uuid = UUID.fromString(nbt.getStringOr("uuid", ""));
+        String apiKey = nbt.getStringOr("apiKey", "");
+        boolean enabled = nbt.getBooleanOr("enabled", false);
         UserSettings setting = new UserSettings(uuid, apiKey);
         setting.setEnabled(enabled);
         return setting;
@@ -59,9 +58,8 @@ public class UserSettings extends PersistentState {
         return enabled && verified;
     }
 
-    @Override
-    public NbtCompound writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
-        nbt.putUuid("uuid", this.uuid);
+    public CompoundTag writeNbt(CompoundTag nbt, HolderLookup.Provider registryLookup) {
+        nbt.putString("uuid", this.uuid.toString());
         nbt.putString("apiKey", this.apiKey);
         nbt.putBoolean("enabled", this.enabled);
         return nbt;

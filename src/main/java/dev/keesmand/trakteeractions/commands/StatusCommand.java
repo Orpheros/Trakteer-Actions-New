@@ -4,29 +4,29 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import dev.keesmand.trakteeractions.TrakteerActionsMod;
 import dev.keesmand.trakteeractions.config.UserSettings;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.chat.Component;
 
-public class StatusCommand implements Command<ServerCommandSource> {
+public class StatusCommand implements Command<CommandSourceStack> {
     @Override
-    public int run(CommandContext<ServerCommandSource> context) {
-        ServerPlayerEntity player = context.getSource().getPlayer();
+    public int run(CommandContext<CommandSourceStack> context) {
+        ServerPlayer player = context.getSource().getPlayer();
         if (player == null) {
-            context.getSource().sendError(Text.of("This command can only be run as player"));
+            context.getSource().sendFailure(Component.nullToEmpty("This command can only be run as player"));
             return 0;
         }
 
         UserSettings settings = TrakteerActionsMod.OPERATION_CONFIG.getUserSettings(player);
         if (settings == null) {
-            context.getSource().sendFeedback(() -> Text.of("Not configured"), false);
+            context.getSource().sendSuccess(() -> Component.nullToEmpty("Not configured"), false);
             return 0;
         }
 
         String message = String.format("[%s] status", TrakteerActionsMod.MOD_METADATA.getName()) +
                 String.format("\nAPI key verified: %s", settings.isVerified() ? "yes" : "no") +
                 String.format("\nPolling enabled: %s", settings.isEnabled() ? "yes" : "no");
-        context.getSource().sendFeedback(() -> Text.of(message), false);
+        context.getSource().sendSuccess(() -> Component.nullToEmpty(message), false);
 
         return SINGLE_SUCCESS;
     }

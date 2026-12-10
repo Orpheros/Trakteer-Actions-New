@@ -4,11 +4,11 @@ import dev.keesmand.trakteeractions.TrakteerActionsMod;
 import dev.keesmand.trakteeractions.model.Donation;
 import dev.keesmand.trakteeractions.model.OperationMode;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.nbt.NbtSizeTracker;
+import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.WorldSavePath;
+import net.minecraft.world.level.storage.LevelResource;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -183,8 +183,8 @@ public class ConfigManager {
         File saveFile = getSettingsFile(server);
         if (Files.exists(saveFile.toPath()) && saveFile.length() != 0) {
             try {
-                NbtCompound nbtCompound = NbtIo.readCompressed(new FileInputStream(saveFile), NbtSizeTracker.ofUnlimitedBytes());
-                return OperationConfig.fromNbt(nbtCompound.getCompound("data"));
+                CompoundTag nbtCompound = NbtIo.readCompressed(new FileInputStream(saveFile), NbtAccounter.unlimitedHeap());
+                return OperationConfig.fromNbt(nbtCompound.getCompoundOrEmpty("data"));
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }
@@ -192,12 +192,11 @@ public class ConfigManager {
 
         // no config exists yet
         OperationConfig config = new OperationConfig(10, OperationMode.real, new ArrayList<>());
-        config.markDirty();
         return config;
     }
 
     public static File getSettingsFile(MinecraftServer server) {
-        Path dataDirectoryPath = server.getSavePath(WorldSavePath.ROOT);
+        Path dataDirectoryPath = server.getWorldPath(LevelResource.ROOT);
         File settingsFile = null;
         try {
             settingsFile = dataDirectoryPath.resolve("trakteer-actions.nbt").toFile();
