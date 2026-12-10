@@ -116,3 +116,7 @@ run/
 
 # Avoid ignoring Gradle wrapper jar file (.jar files are usually ignored)
 !gradle-wrapper.jar
+
+# testing-api (Node fake API) runtime files
+testing-api/node_modules/
+testing-api/supports.json
